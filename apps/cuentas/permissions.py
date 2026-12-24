@@ -1,6 +1,7 @@
 from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied
-from datetime import date, timedelta
+from datetime import timedelta
+from django.utils import timezone
 from apps.cuentas.exceptions import SuscripcionInactivaException
 
 
@@ -113,7 +114,7 @@ class PermisoRegistroDiario(permissions.BasePermission):
         # Si es OPERARIO modificando un objeto existente
         granja = user.granja
         dias_permitidos = granja.dias_edicion_operario if granja else 3
-        hoy = date.today()
+        hoy = timezone.localdate()
         limite_inferior = hoy - timedelta(days=dias_permitidos)
 
         if obj.fecha < limite_inferior or obj.fecha > hoy:

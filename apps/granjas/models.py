@@ -1,5 +1,5 @@
 from django.db import models
-from datetime import date
+from django.utils import timezone
 import math
 
 
@@ -113,7 +113,7 @@ class Lote(models.Model):
 
     @property
     def semana_vida(self):
-        hoy = date.today()
+        hoy = timezone.localdate()
         dias = (hoy - self.fecha_ingreso).days
         return self.edad_inicial_semanas + math.floor(dias / 7)
 

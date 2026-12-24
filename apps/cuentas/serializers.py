@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate, password_validation
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from apps.cuentas.models import Usuario
 from apps.granjas.models import Granja
@@ -75,9 +76,12 @@ class UsuarioAdminSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         granja = request.user.granja if request else None
 
-        user = Usuario.objects.create(granja=granja, **validated_data)
+        user = Usuario(granja=granja, **validated_data)
         if password:
-            password_validation.validate_password(password, user)
+            try:
+                password_validation.validate_password(password, user)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({'password': list(exc.messages)})
             user.set_password(password)
         else:
             user.set_unusable_password()
@@ -89,7 +93,10 @@ class UsuarioAdminSerializer(serializers.ModelSerializer):
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         if password:
-            password_validation.validate_password(password, instance)
+            try:
+                password_validation.validate_password(password, instance)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({'password': list(exc.messages)})
             instance.set_password(password)
         instance.save()
         return instance

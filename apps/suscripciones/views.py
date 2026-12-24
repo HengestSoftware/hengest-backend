@@ -4,6 +4,7 @@ import uuid
 import calendar
 import logging
 from datetime import date
+from django.utils import timezone
 from django.conf import settings
 from rest_framework import status, viewsets, serializers
 from rest_framework.views import APIView
@@ -109,7 +110,7 @@ class CheckoutView(APIView):
         )
 
         # Referencia única HG-{granja_id}-{AAAAMMDD}-{aleatorio}
-        fecha_str = date.today().strftime('%Y%m%d')
+        fecha_str = timezone.localdate().strftime('%Y%m%d')
         ref_random = uuid.uuid4().hex[:6]
         referencia = f"HG-{granja.id}-{fecha_str}-{ref_random}"
 
@@ -228,7 +229,7 @@ class WompiWebhookView(APIView):
             suscripcion.plan = pago.plan
             suscripcion.precio_cop = pago.monto_cop
 
-            hoy = date.today()
+            hoy = timezone.localdate()
             if not suscripcion.fecha_inicio:
                 suscripcion.fecha_inicio = hoy
 

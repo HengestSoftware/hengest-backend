@@ -5,7 +5,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 import django_filters
 from django_filters.rest_framework import DjangoFilterBackend
-from datetime import date, timedelta
+import uuid
+from datetime import timedelta
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 
 from apps.produccion.models import RegistroDiario, Vacunacion, Alerta
@@ -45,7 +47,14 @@ class RegistroDiarioViewSet(GranjaScopedMixin, viewsets.ModelViewSet):
         client_uuid = request.data.get('client_uuid')
         # Idempotencia por client_uuid
         if client_uuid:
-            existente = RegistroDiario.objects.filter(client_uuid=client_uuid).first()
+            try:
+                client_uuid_obj = uuid.UUID(str(client_uuid))
+            except (ValueError, TypeError, AttributeError):
+                return Response(
+                    {"client_uuid": ["Debe ser un UUID válido."]},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            existente = RegistroDiario.objects.filter(client_uuid=client_uuid_obj).first()
             if existente:
                 # Comprobar pertenencia a la granja
                 if request.user.granja and existente.lote.granja_id == request.user.granja_id:
@@ -60,7 +69,7 @@ class RegistroDiarioViewSet(GranjaScopedMixin, viewsets.ModelViewSet):
             fecha = serializer.validated_data['fecha']
             granja = request.user.granja
             dias_permitidos = granja.dias_edicion_operario if granja else 3
-            hoy = date.today()
+            hoy = timezone.localdate()
             if fecha < (hoy - timedelta(days=dias_permitidos)):
                 raise PermissionDenied(
                     f"El operario solo puede registrar datos de los últimos {dias_permitidos} días."
@@ -88,7 +97,7 @@ class VacunacionFilter(django_filters.FilterSet):
         fields = ['lote', 'estado']
 
     def filter_estado(self, queryset, name, value):
-        hoy = date.today()
+        hoy = timezone.localdate()
         val = value.upper()
         if val == 'APLICADA':
             return queryset.filter(fecha_aplicada__isnull=False)

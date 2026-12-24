@@ -73,7 +73,7 @@ class MeView(APIView):
 
 
 class CambiarPasswordView(APIView):
-    permission_classes = [IsAuthenticated, PermisoSuscripcionActiva]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         request=CambiarPasswordSerializer,

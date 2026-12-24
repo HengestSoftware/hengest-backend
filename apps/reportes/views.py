@@ -1,7 +1,8 @@
 import csv
 import codecs
 from io import StringIO
-from datetime import date, timedelta
+from datetime import timedelta
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -35,7 +36,7 @@ class DashboardView(APIView):
         if not granja:
             return Response({"detail": "Usuario sin granja asociada."}, status=status.HTTP_404_NOT_FOUND)
 
-        hoy = date.today()
+        hoy = timezone.localdate()
         hoy_str = hoy.strftime('%Y-%m-%d')
 
         lotes_activos_qs = Lote.objects.filter(granja=granja, estado='ACTIVO').select_related('galpon')
@@ -250,7 +251,7 @@ class ReporteProduccionView(APIView):
 
         if formato == 'csv':
             response = HttpResponse(content_type='text/csv; charset=utf-8')
-            response['Content-Disposition'] = f'attachment; filename="reporte_produccion_{date.today().strftime("%Y%m%d")}.csv"'
+            response['Content-Disposition'] = f'attachment; filename="reporte_produccion_{timezone.localdate().strftime("%Y%m%d")}.csv"'
             # UTF-8 BOM para soporte completo en Excel
             response.write(codecs.BOM_UTF8)
 

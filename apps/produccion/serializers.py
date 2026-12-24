@@ -1,5 +1,4 @@
 from rest_framework import serializers
-from datetime import date
 from django.utils import timezone
 from apps.produccion.models import RegistroDiario, Vacunacion, Alerta
 from apps.granjas.models import Lote, EstandarSemanal
@@ -48,12 +47,13 @@ class AplicarVacunacionSerializer(serializers.Serializer):
     notas = serializers.CharField(required=False, allow_blank=True, default="")
 
     def validate_fecha_aplicada(self, value):
-        if value > date.today():
+        if value > timezone.localdate():
             raise serializers.ValidationError("La fecha de aplicación no puede ser futura.")
         return value
 
 
 class RegistroDiarioSerializer(serializers.ModelSerializer):
+    lote_nombre = serializers.CharField(source='lote.nombre', read_only=True)
     total_huevos = serializers.IntegerField(read_only=True)
     cubetas = serializers.DictField(read_only=True)
     total_cubetas = serializers.IntegerField(read_only=True)
@@ -71,7 +71,7 @@ class RegistroDiarioSerializer(serializers.ModelSerializer):
         model = RegistroDiario
         validators = []  # Validación personalizada en validate() para mensaje explícito en campo 'fecha'
         fields = [
-            'id', 'lote', 'fecha', 'aaa', 'aa', 'a', 'b', 'c',
+            'id', 'lote', 'lote_nombre', 'fecha', 'aaa', 'aa', 'a', 'b', 'c',
             'alimento_kg', 'mortalidad', 'causa_mortalidad',
             'descarte', 'motivo_descarte', 'observaciones', 'client_uuid',
             'total_huevos', 'cubetas', 'total_cubetas', 'total_sueltos',
@@ -80,7 +80,7 @@ class RegistroDiarioSerializer(serializers.ModelSerializer):
             'semana_vida', 'sin_estandar', 'alertas'
         ]
         read_only_fields = [
-            'id', 'total_huevos', 'cubetas', 'total_cubetas', 'total_sueltos',
+            'id', 'lote_nombre', 'total_huevos', 'cubetas', 'total_cubetas', 'total_sueltos',
             'aves_vivas', 'postura_pct', 'consumo_g_ave', 'conversion_alimenticia',
             'conversion_kg_kg', 'semana_vida', 'sin_estandar', 'alertas'
         ]
@@ -110,7 +110,7 @@ class RegistroDiarioSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"alimento_kg": ["El alimento consumido no puede ser negativo."]})
 
         # Validaciones de fecha
-        hoy = date.today()
+        hoy = timezone.localdate()
         if fecha > hoy:
             raise serializers.ValidationError({"fecha": ["No se permiten registros con fechas futuras."]})
 
@@ -137,6 +137,17 @@ class RegistroDiarioSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 "fecha": ["Ya existe un registro para este lote en la fecha indicada."]
             })
+
+        # Validar unicidad client_uuid (evita 500 por IntegrityError al desactivar validators)
+        client_uuid = attrs.get('client_uuid')
+        if client_uuid:
+            qs_uuid = RegistroDiario.objects.filter(client_uuid=client_uuid)
+            if instancia_id:
+                qs_uuid = qs_uuid.exclude(id=instancia_id)
+            if qs_uuid.exists():
+                raise serializers.ValidationError({
+                    "client_uuid": ["Ya existe un registro con este identificador client_uuid."]
+                })
 
         return attrs
 

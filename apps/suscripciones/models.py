@@ -1,5 +1,6 @@
 from django.db import models
-from datetime import date, timedelta
+from datetime import timedelta
+from django.utils import timezone
 
 
 class Suscripcion(models.Model):
@@ -63,7 +64,7 @@ class Suscripcion(models.Model):
         if self.estado != 'ACTIVA':
             return False
         if self.fecha_proximo_cobro:
-            hoy = fecha_referencia or date.today()
+            hoy = fecha_referencia or timezone.localdate()
             limite = self.fecha_proximo_cobro + timedelta(days=self.dias_gracia)
             if hoy > limite:
                 return False

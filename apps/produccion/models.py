@@ -1,6 +1,6 @@
 from django.db import models
 from django.conf import settings
-from datetime import date
+from django.utils import timezone
 
 
 class RegistroDiario(models.Model):
@@ -100,7 +100,7 @@ class Vacunacion(models.Model):
     def estado(self):
         if self.fecha_aplicada:
             return 'APLICADA'
-        if self.fecha_programada < date.today():
+        if self.fecha_programada < timezone.localdate():
             return 'VENCIDA'
         return 'PENDIENTE'
 

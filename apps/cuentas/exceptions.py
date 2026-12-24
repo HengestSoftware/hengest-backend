@@ -14,6 +14,11 @@ def custom_exception_handler(exc, context):
 
     if response is not None:
         if isinstance(response.data, dict):
+            # Desempaquetar detail/code si DRF los envolvió en lista de 1 elemento
+            if isinstance(response.data.get('detail'), list) and len(response.data['detail']) == 1:
+                response.data['detail'] = str(response.data['detail'][0])
+            if isinstance(response.data.get('code'), list) and len(response.data['code']) == 1:
+                response.data['code'] = str(response.data['code'][0])
             # Si tiene 'detail' pero no 'code', nos aseguramos de que cumpla {"detail": "...", "code": "..."}
             if 'detail' in response.data and 'code' not in response.data:
                 code = getattr(exc, 'default_code', 'error')
